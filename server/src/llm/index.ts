@@ -1,12 +1,12 @@
 import type { AppConfig } from '../config/env.js';
 import type { LlmProvider } from './types.js';
-import { GeminiProvider } from './geminiProvider.js';
 import { MockProvider } from './mockProvider.js';
 
-export function createLlmProvider(config: AppConfig): LlmProvider {
-  if (config.provider === 'gemini') {
-    return new GeminiProvider(config.geminiApiKey, config.geminiModel, config.llmTimeoutMs);
-  }
+/**
+ * Single place where the AI backend is chosen. Only the offline mock is shipped;
+ * a real LLM would implement LlmProvider and be returned here.
+ */
+export function createLlmProvider(_config: AppConfig): LlmProvider {
   return new MockProvider();
 }
 

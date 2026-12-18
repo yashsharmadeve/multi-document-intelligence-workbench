@@ -30,7 +30,7 @@ export function ResultsView({ result }: { result: AnalysisResult }) {
           <div>
             <h2>Results</h2>
             <div className="muted small">
-              “{result.prompt}” · {result.provider === 'mock' ? 'Mock analyser' : `Gemini (${result.model})`} ·{' '}
+              “{result.prompt}” · Mock AI ({result.model}) ·{' '}
               {(result.durationMs / 1000).toFixed(1)}s
             </div>
           </div>

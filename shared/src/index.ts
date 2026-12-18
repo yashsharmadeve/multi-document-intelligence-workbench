@@ -40,7 +40,7 @@ export type Severity = (typeof SEVERITIES)[number];
 export const CONFIDENCES = ['high', 'medium', 'low'] as const;
 export type Confidence = (typeof CONFIDENCES)[number];
 
-export const PROVIDERS = ['gemini', 'mock'] as const;
+export const PROVIDERS = ['mock'] as const;
 export type ProviderName = (typeof PROVIDERS)[number];
 
 /** Short, human-friendly document reference used everywhere for provenance: D1, D2 … */

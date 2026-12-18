@@ -16,7 +16,7 @@ and which extracted fact(s) support it, and you can click through to the highlig
 ```bash
 git clone <this-repo> && cd multi-document-intelligence-workbench
 npm install
-cp .env.example .env          # then set GEMINI_API_KEY (optional — see below)
+cp .env.example .env          # optional: adjust limits (no API keys needed)
 npm run db:init               # creates server/data/workbench.sqlite (also done automatically on start)
 npm run dev                   # API on http://localhost:4000, UI on http://localhost:5173
 ```
@@ -32,17 +32,22 @@ Open http://localhost:5173, drop in the files from `samples/loan-application/`, 
 | `npm run build && npm start` | Builds the React app; the server then serves it on :4000 |
 | `npm run samples` | Regenerates the synthetic PDF/PNG/invalid sample files |
 
-### LLM configuration
+### AI implementation (mocked)
 
-| Variable | Default | Notes |
-|---|---|---|
-| `LLM_PROVIDER` | `gemini` | `gemini` or `mock` |
-| `GEMINI_API_KEY` | — | Google AI Studio key. **If empty, the server falls back to the mock analyser** and the UI shows "Mock analyser (offline)". |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Any Gemini model that supports JSON response schemas |
+The brief allows "any LLM provider or mocked AI implementation". This project ships a **mocked AI**: a
+deterministic, rule-based analyser (`server/src/llm/mockProvider.ts`) — no API key, no external network calls,
+no cost, and identical results on every run, which also makes the behaviour fully testable.
 
-The **mock analyser** is deterministic and rule-based (key–value lines, CSV rows, dates, money amounts). It
-implements the same interface as the Gemini provider, so the whole pipeline — including grounding,
-comparison and provenance — runs offline and in tests. It does not "understand" free-form instructions.
+It implements the `LlmProvider` interface (`server/src/llm/types.ts`) with the same two steps a real LLM would perform:
+
+* `extractDocument()` — per document: reads `Key: Value` lines, CSV rows, dates and money amounts; maps labels to
+  canonical fields (e.g. *Account name* / *Licence holder* → `full_name`); returns facts with verbatim quotes.
+* `synthesize()` — across documents: groups facts by field, flags conflicting values, reports fields missing from
+  some documents, and writes a consolidated summary.
+
+Its output goes through exactly the same schema validation and grounding as a real model's would. To use a real LLM,
+implement `LlmProvider` (prompt the model to return the `RawDocExtraction` / `RawSynthesis` JSON shapes) and return it
+from `createLlmProvider()` in `server/src/llm/index.ts` — nothing else in the pipeline changes.
 
 All other settings (upload limits, chunk sizes, OCR switch, CORS) are documented in [`.env.example`](.env.example).
 
@@ -80,9 +85,9 @@ HistoryList    ◀─ GET /api/analyses       2 MAP        llm.extractDocument()
 * **Facts vs interpretation are different types.** `ExtractedFact` (`origin: "extracted"`) vs `Finding` and the
   summary (`origin: "ai_interpretation"`). The UI labels them differently, and the comparison table never shows
   model-written values — only values copied from facts.
-* **Untrusted model output is validated.** Gemini is called in JSON mode with a response schema; the response is
-  validated again with zod, retried once with the validation error, then *grounded* (ids re-assigned, quotes
-  verified, unknown references removed).
+* **AI output is treated as untrusted.** Whatever the `LlmProvider` returns is validated with zod schemas and then
+  *grounded* (ids re-assigned by the server, quotes verified against the text, unknown references removed), so a
+  real LLM could be swapped in without weakening these guarantees.
 * **Map → reduce handles size.** Large documents are split into windows (`MAX_CHARS_PER_DOCUMENT`) and analysed in
   several passes whose facts are merged; beyond 4 windows the document is flagged `truncated`. The cross-document
   step only receives compact facts, so its prompt stays small regardless of document size.
@@ -130,7 +135,7 @@ All data is invented. See [`samples/`](samples):
 npm test
 ```
 
-* `api.test.ts` — end-to-end over HTTP with the mock LLM and in-memory DB: mixed formats, an invalid file isolated
+* `api.test.ts` — end-to-end over HTTP with the mocked AI and an in-memory DB: mixed formats, an invalid file isolated
   as `failed` without breaking the run, planted discrepancies found **and attributed to the right documents**, every
   fact verified, every finding traceable, persistence round-trip, validation errors.
 * `grounding.test.ts` — server-side fact ids, quote verification (hallucinated quote → `verified: false`),
@@ -152,7 +157,7 @@ npm test
 - [x] Copy as Markdown / JSON / TSV, per section and whole result
 - [x] Graceful handling of unsupported, mismatched, empty, unreadable, password-protected and scanned (no text layer) files
 - [x] History of analyses stored in SQLite
-- [x] Gemini provider + offline mock provider
+- [x] Mocked AI analyser behind a provider interface (no API key required)
 
 ## Assumptions
 
@@ -166,15 +171,16 @@ npm test
 * `node:sqlite` is still flagged experimental in Node 22, so Node prints an `ExperimentalWarning` on start; it is harmless.
 
 * No authentication/authorisation or multi-tenancy; anyone who can reach the API can see the history.
-* Analysis runs inside the HTTP request — long Gemini runs on many large files can take a minute or more.
+* Analysis runs inside the HTTP request; with a real LLM, many large files would need a background job.
 * Scanned PDFs (no text layer) are rejected with a message rather than OCR'd page by page; upload images instead.
 * DOCX/XLSX are not supported.
 * Quote verification is a normalised substring match — it proves the text exists in the document, not that the
   model interpreted it correctly.
 * Value normalisation (numbers, dates, common address abbreviations) is heuristic; e.g. different currencies are not converted.
-* The mock analyser is rule-based and ignores most of the instruction's intent.
-* The Gemini path was implemented against the `@google/genai` SDK but, in the build environment, could not be called
-  live (no network access to Google); the offline mock path is what the automated tests exercise.
+* The AI is mocked: it is rule-based, works best on documents with labelled values (`Label: value`, CSV tables),
+  and only uses the instruction to decide which kinds of missing information to report — it does not understand
+  free-form questions the way an LLM would.
+* Prose-only documents yield few facts (only dates and money amounts are picked up from free text).
 
 ## Security considerations
 
@@ -188,23 +194,26 @@ npm test
   prompt states that document content is data, and the model's output is schema-validated and grounded.
 * **HTTP hardening**: `helmet` headers, CORS allow-list, rate limiting (stricter on the analysis endpoint), JSON
   body limit, `x-powered-by` disabled, parameterised SQL only, central error handler that never leaks stack traces
-  or the API key.
-* **Secrets**: the Gemini key is read from the environment only; `.env` is git-ignored; `.env.example` has no secrets.
+  or internal details.
+* **Secrets / data egress**: no API keys are needed and document content never leaves the server (the AI is mocked);
+  `.env` is git-ignored and `.env.example` contains no secrets.
 * **Data**: only synthetic sample data is included.
 
 ## How I would productionise it
 
-1. **Async jobs**: return `202` + job id; process with a queue (BullMQ/SQS) and workers; stream progress to the UI (SSE).
-2. **Storage**: PostgreSQL (schema maps 1:1; add migrations via Prisma/Drizzle) and encrypted object storage (S3 + KMS)
+1. **Real LLM**: add an `LlmProvider` for an approved model (e.g. Azure OpenAI / Vertex AI in the bank's tenancy)
+   using JSON-schema structured output, keys from a secrets manager, timeouts/retries, and the existing grounding.
+2. **Async jobs**: return `202` + job id; process with a queue (BullMQ/SQS) and workers; stream progress to the UI (SSE).
+3. **Storage**: PostgreSQL (schema maps 1:1; add migrations via Prisma/Drizzle) and encrypted object storage (S3 + KMS)
    if originals must be retained, with retention/deletion policies.
-3. **Security**: SSO/OIDC auth, per-tenant authorisation on every query, malware scanning (ClamAV) before parsing,
+4. **Security**: SSO/OIDC auth, per-tenant authorisation on every query, malware scanning (ClamAV) before parsing,
    parsing in a sandboxed worker/container with CPU/memory limits, PII redaction options, audit log.
-4. **AI quality**: an evaluation set of labelled synthetic packs (precision/recall of discrepancies), prompt/model
+5. **AI quality**: an evaluation set of labelled synthetic packs (precision/recall of discrepancies), prompt/model
    versioning stored with each result, cost/token tracking, fallback model, caching by document hash.
-5. **Scale**: embeddings + retrieval for very large documents instead of windowed passes; page-level OCR for scanned PDFs.
-6. **Ops**: structured logging (pino) with request ids, OpenTelemetry tracing, health/readiness probes, Docker image,
+6. **Scale**: embeddings + retrieval for very large documents instead of windowed passes; page-level OCR for scanned PDFs.
+7. **Ops**: structured logging (pino) with request ids, OpenTelemetry tracing, health/readiness probes, Docker image,
    CI pipeline (typecheck, tests, `npm audit`, build), infrastructure as code.
-7. **UX**: reviewer workflow (accept/reject findings, comments), export to PDF/XLSX.
+8. **UX**: reviewer workflow (accept/reject findings, comments), export to PDF/XLSX.
 
 ---
 

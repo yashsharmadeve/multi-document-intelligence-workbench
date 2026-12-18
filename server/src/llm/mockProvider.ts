@@ -152,7 +152,7 @@ export class MockProvider implements LlmProvider {
       discrepancies.length
         ? `Main discrepancies: ${discrepancies.slice(0, 5).map((d) => d.title).join('; ')}.`
         : 'No conflicting values were detected between documents.',
-      'Configure GEMINI_API_KEY for a full AI analysis that follows your instruction.',
+      'Produced by the deterministic mock analyser (rule-based extraction and comparison).',
     ].join(' ');
 
     return { summary, summaryDocumentLabels: processed, comparisonRows, findings };

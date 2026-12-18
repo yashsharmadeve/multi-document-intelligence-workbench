@@ -76,7 +76,7 @@ export class AnalysisRepository {
          FROM analyses a ORDER BY a.created_at DESC LIMIT ?`,
       )
       .all(limit) as {
-      id: string; prompt: string; provider: 'gemini' | 'mock'; status: 'completed' | 'failed'; created_at: string; document_count: number; finding_count: number;
+      id: string; prompt: string; provider: 'mock'; status: 'completed' | 'failed'; created_at: string; document_count: number; finding_count: number;
     }[];
     return rows.map((r) => ({
       analysisId: r.id,

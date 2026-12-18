@@ -81,8 +81,8 @@ export function App() {
           </div>
         </div>
         {config && (
-          <span className={`provider ${config.provider}`} title={config.provider === 'mock' ? 'No GEMINI_API_KEY configured — rule-based analyser' : ''}>
-            {config.provider === 'gemini' ? `Gemini · ${config.model}` : 'Mock analyser (offline)'}
+          <span className="provider" title="Deterministic rule-based analyser — no external AI calls">
+            Mock AI analyser · {config.model}
           </span>
         )}
       </header>

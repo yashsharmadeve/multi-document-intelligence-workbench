@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS analyses (
   id            TEXT PRIMARY KEY,                -- UUID
   prompt        TEXT NOT NULL,
   status        TEXT NOT NULL CHECK (status IN ('completed', 'failed')),
-  provider      TEXT NOT NULL CHECK (provider IN ('gemini', 'mock')),
+  provider      TEXT NOT NULL,                   -- AI backend that produced the result (currently 'mock')
   model         TEXT NOT NULL,
   created_at    TEXT NOT NULL,                   -- ISO-8601
   duration_ms   INTEGER,

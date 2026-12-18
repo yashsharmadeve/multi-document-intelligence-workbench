@@ -9,7 +9,7 @@ export const sample = (rel: string): Buffer => readFileSync(path.join(SAMPLES, r
 
 export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   return {
-    ...loadConfig({ NODE_ENV: 'test', LLM_PROVIDER: 'mock', DATABASE_PATH: ':memory:', ENABLE_OCR: 'false' }),
+    ...loadConfig({ NODE_ENV: 'test', DATABASE_PATH: ':memory:', ENABLE_OCR: 'false' }),
     ...overrides,
   };
 }
