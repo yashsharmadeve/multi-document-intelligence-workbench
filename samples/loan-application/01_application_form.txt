@@ -1,0 +1,29 @@
+NORTHSHORE COMMUNITY BANK (FICTIONAL) — SMALL BUSINESS LOAN APPLICATION
+Reference: APP-2026-11873
+ALL DATA IN THIS DOCUMENT IS SYNTHETIC AND FOR TESTING ONLY.
+
+SECTION A — APPLICANT
+Applicant name: Priya Raman
+Date of birth: 14/03/1988
+Residential address: 42 Willow Street, Riverton
+Postcode: RV4 7QP
+Email: priya.raman@example.com
+Phone: +44 7700 900123
+
+SECTION B — BUSINESS
+Company name: Northwind Bakery Ltd
+Company registration number: NB-558201
+Business address: Unit 3, Mill Lane Trading Estate, Riverton
+Number of employees: 18
+Annual revenue: £1,250,000
+Food business licence number: FHL-2219-0045
+
+SECTION C — FACILITY
+Loan amount requested: £250,000
+Purpose: Purchase of a second industrial oven and refit of the Mill Lane unit.
+Repayment term: 60 months
+
+DECLARATION
+I confirm the information above is accurate.
+Application date: 2 December 2026
+Signed: P. Raman

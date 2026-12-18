@@ -15,7 +15,7 @@
     "test": "npm run test -w server",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
     "db:init": "npm run db:init -w server",
-    "samples": "python3 samples/generate_pdfs.py"
+    "samples": "python3 samples/generate_samples.py"
   },
   "devDependencies": {
     "concurrently": "^9.2.5"

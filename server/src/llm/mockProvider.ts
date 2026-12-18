@@ -108,7 +108,7 @@ export class MockProvider implements LlmProvider {
         findings.push({
           type: 'discrepancy',
           severity,
-          title: `${humanise(field)} differs between ${docs.join(', ')}`,
+          title: discrepancyTitle(field, [...distinct.values()].map((g) => g.map((f) => f.documentLabel))),
           description: perDoc.map((f) => `${f.documentLabel}: "${f.value}"`).join('; ') + '.',
           confidence: 'high',
           documentLabels: docs,
@@ -157,6 +157,16 @@ export class MockProvider implements LlmProvider {
 
     return { summary, summaryDocumentLabels: processed, comparisonRows, findings };
   }
+}
+
+/** "Full name in D2 differs from D1, D3" when there is a clear majority value, else a neutral title. */
+function discrepancyTitle(field: string, groups: string[][]): string {
+  const sorted = [...groups].sort((a, b) => b.length - a.length);
+  const [major, ...rest] = sorted;
+  if (major && major.length > 1 && major.length > (rest[0]?.length ?? 0)) {
+    return `${humanise(field)} in ${rest.flat().join(', ')} differs from ${major.join(', ')}`;
+  }
+  return `${humanise(field)} differs between ${groups.flat().sort().join(', ')}`;
 }
 
 function humanise(field: string): string {

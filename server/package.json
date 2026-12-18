@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@workbench/shared": "1.0.0",
     "better-sqlite3": "^13.2.0",
     "cors": "^2.8.6",
