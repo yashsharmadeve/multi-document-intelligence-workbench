@@ -1,6 +1,6 @@
 import type { AnalysisListItem, AnalysisResult } from '@workbench/shared';
 import { AnalysisResultSchema } from '@workbench/shared';
-import type { Db } from '../db/database.js';
+import { inTransaction, type Db } from '../db/database.js';
 import type { IngestedDocument } from '../pipeline/types.js';
 import { randomUUID } from 'node:crypto';
 
@@ -9,7 +9,7 @@ export class AnalysisRepository {
   constructor(private readonly db: Db) {}
 
   saveCompleted(result: AnalysisResult, docs: IngestedDocument[]): void {
-    const tx = this.db.transaction(() => {
+    inTransaction(this.db, () => {
       this.db
         .prepare(
           `INSERT INTO analyses (id, prompt, status, provider, model, created_at, duration_ms, error, result_json)
@@ -34,11 +34,10 @@ export class AnalysisRepository {
       for (const f of result.findings)
         insertFinding.run(result.analysisId, f.id, f.type, f.severity, f.confidence, f.title, f.description, JSON.stringify(f.documentLabels), JSON.stringify(f.factIds));
     });
-    tx();
   }
 
   saveFailed(args: { analysisId: string; prompt: string; provider: string; model: string; createdAt: string; durationMs: number; error: string; docs: IngestedDocument[] }): void {
-    const tx = this.db.transaction(() => {
+    inTransaction(this.db, () => {
       this.db
         .prepare(
           `INSERT INTO analyses (id, prompt, status, provider, model, created_at, duration_ms, error, result_json)
@@ -47,7 +46,6 @@ export class AnalysisRepository {
         .run(args.analysisId, args.prompt, args.provider, args.model, args.createdAt, args.durationMs, args.error);
       this.insertDocuments(args.analysisId, args.docs);
     });
-    tx();
   }
 
   private insertDocuments(analysisId: string, docs: IngestedDocument[]) {
@@ -61,7 +59,8 @@ export class AnalysisRepository {
   }
 
   get(analysisId: string): AnalysisResult | null {
-    const row = this.db.prepare(`SELECT result_json FROM analyses WHERE id = ? AND status = 'completed'`).get(analysisId) as
+    const row = this.db.prepare(`SELECT result_json FROM analyses WHERE id = ? AND status = 'completed'`)
+      .get(analysisId) as
       | { result_json: string }
       | undefined;
     if (!row) return null;

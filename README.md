@@ -11,7 +11,7 @@ and which extracted fact(s) support it, and you can click through to the highlig
 
 ## Quick start
 
-**Requirements:** Node.js ≥ 20, npm ≥ 10. (Python 3 with `reportlab` + `pillow` is only needed to regenerate the sample PDFs/PNG.)
+**Requirements:** Node.js ≥ 22.13 (uses the built-in `node:sqlite` module — no native build tools needed), npm ≥ 10. (Python 3 with `reportlab` + `pillow` is only needed to regenerate the sample PDFs/PNG.)
 
 ```bash
 git clone <this-repo> && cd multi-document-intelligence-workbench
@@ -106,7 +106,7 @@ Errors always have the shape `{ "error": { "code", "message", "details?" } }`.
 
 ### Database
 
-SQLite via `better-sqlite3`; schema in [`server/src/db/schema.sql`](server/src/db/schema.sql), applied
+SQLite via Node's built-in `node:sqlite` (no native add-on to compile); schema in [`server/src/db/schema.sql`](server/src/db/schema.sql), applied
 automatically on start (or with `npm run db:init`). Tables: `analyses`, `documents`, `facts`, `findings`.
 The full result is also stored as JSON for fast retrieval; facts and findings are normalised for querying.
 
@@ -162,6 +162,8 @@ npm test
 * A single user / trusted network; there is no authentication in this exercise.
 
 ## Known limitations
+
+* `node:sqlite` is still flagged experimental in Node 22, so Node prints an `ExperimentalWarning` on start; it is harmless.
 
 * No authentication/authorisation or multi-tenancy; anyone who can reach the API can see the history.
 * Analysis runs inside the HTTP request — long Gemini runs on many large files can take a minute or more.
