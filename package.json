@@ -1,0 +1,26 @@
+{
+  "name": "multi-document-intelligence-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Upload multiple documents, give an analysis instruction, get a structured, source-traceable comparison.",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "test": "npm run test -w server",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
+    "db:init": "npm run db:init -w server",
+    "samples": "python3 samples/generate_pdfs.py"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
